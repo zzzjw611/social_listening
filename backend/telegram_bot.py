@@ -116,9 +116,11 @@ def _build_welcome() -> str:
         "Or set things up right here with commands:\n"
         "  /track @your_project_handle  → create an alert\n"
         "  /list  → see your alert\n"
+        "  /tools → open the WeLike Toolbox\n"
         "  /help  → all commands\n\n"
         f"📌 Limit: {MAX_ALERTS_PER_USER} alert per user · polled every 10 min."
     )
+
 
 
 def _build_help() -> str:
@@ -137,9 +139,11 @@ def _build_help() -> str:
         "/pause  pause pushes\n"
         "/resume  resume pushes\n"
         "/delete  delete the alert\n"
+        "/tools  open the WeLike Toolbox\n"
         "/help  show this help\n\n"
         f"Each user can have up to {MAX_ALERTS_PER_USER} alert, polled every 10 minutes."
     )
+
 
 
 # ===== Telegram API =====
@@ -449,7 +453,10 @@ def handle_update(update: dict):
             _cmd_digest(chat_id, args)
         elif cmd == "timezone":
             _cmd_timezone(chat_id, args)
+        elif cmd == "tools":
+            _cmd_tools(chat_id)
         else:
+
             send_message(chat_id, f"Unknown command: /{cmd}\nType /help to see what's available.")
     except Exception as e:
         print(f"[telegram] handler error for /{cmd}: {e}")
@@ -624,3 +631,30 @@ def _cmd_timezone(chat_id: int, args: list):
         send_message(chat_id, "Please /start first to initialize your account.")
         return
     send_message(chat_id, f"✅ Timezone set to: {tz_arg}\nFuture pushes will use this timezone.")
+
+
+def _cmd_tools(chat_id: int):
+    """Show the WeLike Toolbox with inline keyboard buttons."""
+    base_url = _web_url()
+
+    text = (
+        "🧰 <b>WeLike Toolbox</b>\n\n"
+        "Tap a button to launch the tool:"
+    )
+
+    # Build inline keyboard using Telegram API directly
+    keyboard = {
+        "inline_keyboard": [
+            [{"text": "📡 Social Listening", "url": f"{base_url}/tools/social-listening"}],
+            [{"text": "💰 KOL Pricer",      "url": f"{base_url}/tools/kol-pricer"}],
+            [{"text": "🤖 AI News",         "url": f"{base_url}/tools/news"}],
+        ]
+    }
+
+    _api("sendMessage", {
+        "chat_id": chat_id,
+        "text": text,
+        "parse_mode": "HTML",
+        "reply_markup": keyboard,
+    })
+
